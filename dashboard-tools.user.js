@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      7.0
+// @version      7.1
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -2166,7 +2166,7 @@
                 <div class="tm-modal-header">
                     <div>
                         <div class="tm-modal-title">CHCPayment — помощник мэтчинга</div>
-                        <div class="tm-modal-subtitle">v7.0 · настройки плагина</div>
+                        <div class="tm-modal-subtitle">v7.1 · настройки плагина</div>
                     </div>
                     <button type="button" class="tm-modal-close" title="Закрыть (Esc)">×</button>
                 </div>
@@ -4336,10 +4336,31 @@
             };
             const activeHint = activeCode ? (hintsByCode[activeCode] || null) : res.correctionHint;
 
-            const applyRecommendedDisputeFields = () => {
+            const applyRecommendedDisputeFields = async () => {
                 const targetCode = res.primary || activeCode;
                 const targetTitle = res.primaryTitle || activeTitle;
                 if (!targetCode || !targetTitle) return;
+
+                const route = resolveMerchantRoute(ticket?.merchant || '');
+                const clientTok = String(ticket?.clientToken || '').toLowerCase();
+                const activeWithReceipts = ((clientTok && activeTicketsByClient.get(clientTok)) || []).filter((t) => Array.isArray(t.files) && t.files.some((f) => f?.current));
+                const pairIds = activeWithReceipts.map((t) => route?.idKind === 'transaction_id' ? t.merchantTransactionId : t.ticketToken).filter(Boolean);
+                const targetDraft = buildDraftMessage(targetCode, ticket, detectSenderBankFromTicket(ticket), pairIds, neutralManual.materialOverride)?.draft;
+
+                let wasCopied = false;
+                if (targetDraft) {
+                    try {
+                        await navigator.clipboard.writeText(targetDraft);
+                        wasCopied = true;
+                    } catch {}
+                }
+
+                const showCopiedBadge = () => {
+                    if (!wasCopied) return;
+                    const cBtn = host.querySelector('.tm-safety-copy-btn');
+                    if (cBtn) cBtn.textContent = 'Скопировано ✓';
+                };
+                showCopiedBadge();
 
                 const targetOutcome = ['R01', 'R02', 'R03'].includes(targetCode) ? 'REJECT'
                     : (targetCode === 'R14' && res.deltaKop > 3000 && res.deltaKop <= 100000) ? 'SUCCESS'
@@ -4361,7 +4382,10 @@
                     if (match) {
                         match.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
                         match.click();
-                        setTimeout(renderDisputeGuard, 60);
+                        setTimeout(() => {
+                            renderDisputeGuard();
+                            showCopiedBadge();
+                        }, 60);
                     }
                 }, 70);
             };
