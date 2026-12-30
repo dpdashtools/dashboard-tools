@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      6.0.4
+// @version      6.0.5
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -4336,9 +4336,40 @@
             };
             const activeHint = activeCode ? (hintsByCode[activeCode] || null) : res.correctionHint;
 
+            const applyRecommendedDisputeFields = () => {
+                if (!res.primary || !res.primaryTitle) return;
+                const targetOutcome = ['R01', 'R02', 'R03'].includes(res.primary) ? 'REJECT'
+                    : (res.primary === 'R14' && res.deltaKop > 3000 && res.deltaKop <= 100000) ? 'SUCCESS'
+                    : 'NONE';
+                const radio = modalEl.querySelector(`#dispute-outcome-${targetOutcome}`);
+                if (radio && !radio.checked) {
+                    radio.click();
+                }
+
+                const inp = modalEl.querySelector('.dispute-reason__input');
+                if (!inp) return;
+                inp.focus();
+                inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, bubbles: true }));
+
+                setTimeout(() => {
+                    const targetNorm = norm(res.primaryTitle);
+                    const opts = Array.from(document.querySelectorAll('.dispute-reason__option, [id^="react-select-"][id*="-option-"], [role="option"]'));
+                    const match = opts.find((o) => norm(o.textContent) === targetNorm);
+                    if (match) {
+                        match.click();
+                        setTimeout(renderDisputeGuard, 50);
+                    }
+                }, 60);
+            };
+
+            const showAutoFillBtn = Boolean(res.primary && (mismatchWarnings.length > 0 || !manualCode));
+            const autoFillBtnHtml = showAutoFillBtn
+                ? `<button type="button" class="tm-safety-autofill-btn" style="margin-left:auto;padding:3px 9px;border-radius:5px;border:1px solid rgba(80,205,137,0.55);background:rgba(80,205,137,0.18);color:#50cd89;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">⚡ Выбрать в списке</button>`
+                : '';
+
             const cls = mismatchWarnings.length ? 'is-danger' : (activeTitle ? 'is-ok' : 'is-warn');
             const verdict = activeTitle
-                ? `🛡️ Причина: «${activeTitle}»${manualCode && !res.primary ? ' (выбрана вручную)' : ''} · Исход: «${outcomeNames[expectedOutcome]}»`
+                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>🛡️ Причина: «${activeTitle}»${manualCode && !res.primary ? ' (выбрана вручную)' : ''} · Исход: «${outcomeNames[expectedOutcome]}»</span>${autoFillBtnHtml}</div>`
                 : res.outcome === 'ACCEPT'
                     ? `⚠️ Оснований для диспута не найдено (можно принять ${formatRub(res.creditKop)})`
                     : '⚠️ Нужна ручная сверка перед выбором причины диспута';
@@ -4357,6 +4388,11 @@
             const draftHtml = activeDraftInfo?.draft ? `<div class="tm-safety-draft-box"><div class="tm-safety-draft-head"><span>Черновик (${activeDraftInfo.group})</span><div style="display:inline-flex;align-items:center;gap:6px;">${matPickerHtml}<button type="button" class="tm-safety-copy-btn">Копировать</button></div></div><pre class="tm-safety-draft-text">${activeDraftInfo.draft}</pre></div>` : '';
 
             host.innerHTML = `<div class="tm-safety-panel ${cls}"><div class="tm-safety-verdict">${verdict}</div>${mismatchHtml}${softNoteHtml}${reasonsHtml}${excludedHtml}${unresolvedHtml}${hintHtml}${draftHtml}</div>`;
+
+            const autoFillBtn = host.querySelector('.tm-safety-autofill-btn');
+            if (autoFillBtn) {
+                autoFillBtn.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); applyRecommendedDisputeFields(); };
+            }
 
             host.querySelectorAll('.tm-mat-opt').forEach((btn) => { btn.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); neutralManual.materialOverride = btn.dataset.mat; renderDisputeGuard(); }; });
             const copyBtn = host.querySelector('.tm-safety-copy-btn');
