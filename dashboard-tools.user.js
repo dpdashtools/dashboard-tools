@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      6.0.3
+// @version      6.0.4
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -3472,11 +3472,30 @@
                         return;
                     }
                     const rowsHtml = res.items.map((d) => {
-                        const directTok = d.ticketToken || d.paymentTicketToken || d.ticket?.token || d.paymentTicket?.token || d.depositTicket?.token || '';
-                        const deepMatch = directTok
-                            ? String(directTok).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
-                            : JSON.stringify(d).replace(new RegExp(clientUuid, 'gi'), '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-                        const ticketUuid = deepMatch ? deepMatch[0] : '';
+                        const rawCandidates = [
+                            d.ticketToken,
+                            d.paymentTicketToken,
+                            d.depositTicketToken,
+                            d.matchingTicketToken,
+                            d.ticket?.token,
+                            d.paymentTicket?.token,
+                            d.depositTicket?.token,
+                            d.matchingTicket?.token,
+                            d.payment?.ticketToken,
+                            d.payment?.token
+                        ];
+                        let ticketUuid = '';
+                        for (const cand of rawCandidates) {
+                            const m = String(cand || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+                            if (m && m[0].toLowerCase() !== clientUuid.toLowerCase() && m[0].toLowerCase() !== String(d.token || '').toLowerCase()) {
+                                ticketUuid = m[0];
+                                break;
+                            }
+                        }
+                        if (!ticketUuid && d.token) {
+                            const mTok = String(d.token).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+                            if (mTok && mTok[0].toLowerCase() !== clientUuid.toLowerCase()) ticketUuid = mTok[0];
+                        }
                         const tokenVal = ticketUuid || String(d.id || '—');
                         const infoBtnHtml = ticketUuid
                             ? `<button type="button" class="tm-lookup-btn" data-lookup-token="${ticketUuid}" title="Открыть поиск по тикету ${ticketUuid} в Завершённых пополнениях">🔍 Инфо</button>`
