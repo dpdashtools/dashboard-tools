@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      6.0.5
+// @version      6.0.4
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -2870,7 +2870,6 @@
     const rowTimeDesc = (a, b) => parseRowTime(b) - parseRowTime(a);
     function processTables() {
         injectStyles();
-                ensureBottomGif();
         enhanceAmountOffers();
 
         if (document.body) {
@@ -4587,31 +4586,6 @@
         if (processScheduled) return;
         processScheduled = true;
         requestAnimationFrame(runProcessSafe);
-    }
-
-        function ensureBottomGif() {
-        // у меню в вашем HTML id буквально "#kt_app_sidebar_menu" (с решёткой)
-        const menu = document.getElementById('#kt_app_sidebar_menu');
-        if (!menu) return;
-
-        let wrap = document.getElementById('tm-spongebob');
-        // уже стоит сразу после меню, ничего не делаем
-        if (wrap && menu.nextElementSibling === wrap) return;
-
-        if (!wrap) {
-            wrap = document.createElement('div');
-            wrap.id = 'tm-spongebob';
-            wrap.style.cssText = 'text-align:center; padding:16px 12px;';
-
-            const img = document.createElement('img');
-            img.src = GIF_URL;
-            img.alt = 'Spongebob';
-            img.style.cssText = 'max-width:100%; height:auto;';
-            wrap.appendChild(img);
-        }
-
-        // вставляем новый блок прямо под блоком меню
-        menu.insertAdjacentElement('afterend', wrap);
     }
 
     function init() {
