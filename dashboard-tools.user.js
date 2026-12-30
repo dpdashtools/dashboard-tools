@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      6.0.2
+// @version      6.0.3
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -178,6 +178,7 @@
         { key: 'txExpandPlus',       title: 'Плюсики с транзакциями клиента', desc: 'Добавляет кнопку «+» в активных тикетах для быстрого просмотра завершённых пополнений клиента.' },
         { key: 'highlightNoReceipt10m', title: 'Подсветка тикетов без чека > 10 мин', desc: 'Подсвечивает активные заявки без прикреплённого чека, которым больше 10 минут.' },
         { key: 'compactIds',         title: 'Компактные ID в одну строку',     desc: 'Визуально обрезает длинные UUID тикетов и транзакций многоточием (…), чтобы строки таблицы не растягивались по высоте.' },
+        { key: 'compactFilters', title: 'Компактная панель фильтров', desc: 'Выстраивает поиск, фильтры и кнопки в одну компактную полосу.' },
         { key: 'hotkeys',            title: 'Горячие клавиши',               desc: 'Управление строками и действиями с клавиатуры (Q/W или ↑/↓ — выбор, E — чек, A — окно принятия, X/Enter — одобрить, S — история, D — диспут, Z/R — обновить).' }
     ];
 
@@ -675,6 +676,7 @@
             txExpandPlus: true,
             highlightNoReceipt10m: false,
             compactIds: false,
+            compactFilters: false,
             hotkeys: false
         };
 
@@ -1145,6 +1147,16 @@
                 white-space: nowrap !important;
             }
 
+
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) { margin-bottom: 10px !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .card-body { padding: 8px 12px !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .row { align-items: center !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .col-lg-9 { width: 64% !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .col-lg-3 { width: 36% !important; flex-direction: row !important; gap: 6px !important; margin-top: 0 !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) label { display: none !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .col-12:has(.SearchAdvancedFilter_field__JTBJq) { width: 44% !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) .col-md-6 { width: 28% !important; }
+            body.tm-compact-filters .card:has(.SearchAdvancedFilter_field__JTBJq) button { padding: 6px 10px !important; font-size: 12px !important; margin: 0 !important; white-space: nowrap !important; }
 
             td:has(> .tm-vip54) { white-space:nowrap !important; }
             .tm-vip54 { display:inline-block; vertical-align:middle; margin-left:3px; line-height:1; }
@@ -2863,6 +2875,7 @@
         if (document.body) {
             document.body.classList.toggle('tm-big-client-icon', Boolean(settings.bigClientIcon));
             document.body.classList.toggle('tm-compact-ids', Boolean(settings.compactIds));
+            document.body.classList.toggle('tm-compact-filters', Boolean(settings.compactFilters));
         }
 
         if (settings.clientChecks) {
