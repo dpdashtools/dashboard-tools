@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      6.0.5
+// @version      7.0
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -2166,7 +2166,7 @@
                 <div class="tm-modal-header">
                     <div>
                         <div class="tm-modal-title">CHCPayment — помощник мэтчинга</div>
-                        <div class="tm-modal-subtitle">v6.0 · настройки плагина</div>
+                        <div class="tm-modal-subtitle">v7.0 · настройки плагина</div>
                     </div>
                     <button type="button" class="tm-modal-close" title="Закрыть (Esc)">×</button>
                 </div>
