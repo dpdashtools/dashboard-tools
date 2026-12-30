@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      7.1
+// @version      7.2
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -501,7 +501,11 @@
 
     function applyThemePreset(themeKey) {
         applyCustomFont();
-        const t = themeKey === 'random' ? settings.customRandomTheme : THEME_PRESETS[themeKey];
+        const t = themeKey === 'random'
+            ? settings.customRandomTheme
+            : String(themeKey || '').startsWith('saved_')
+                ? (settings.savedThemes?.[Number(themeKey.split('_')[1])] || null)
+                : THEME_PRESETS[themeKey];
         applyInputContrastStyles(themeKey === 'default' ? null : t);
         let styleEl = document.getElementById('tm-theme-override');
         if (!t || themeKey === 'default') {
@@ -654,6 +658,7 @@
         const defaults = {
             theme: 'default',
             customRandomTheme: null,
+            savedThemes: [null, null, null],
             customHighlights: {},
             darkInputs: true,
             fontFamily: 'default',
@@ -1451,6 +1456,14 @@
             #tm-plugin-modal .tm-hl-alpha { width:78px; accent-color:#3699ff; cursor:pointer; }
             #tm-plugin-modal .tm-hl-reset-one { padding:3px 7px; border-radius:5px; border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:#cbd5e1; font-size:11.5px; cursor:pointer; }
             #tm-plugin-modal .tm-hl-reset-one:hover { border-color:#f59e0b; color:#fbbf24; }
+            #tm-plugin-modal .tm-theme-slots { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }
+            #tm-plugin-modal .tm-slot-brick { display:flex; align-items:stretch; height:26px; border-radius:6px; overflow:hidden; border:1px solid rgba(255,255,255,0.14); background:rgba(0,0,0,0.22); transition:border-color 0.15s ease; }
+            #tm-plugin-modal .tm-slot-brick.is-active { border-color:#50cd89; box-shadow:0 0 8px rgba(80,205,137,0.25); }
+            #tm-plugin-modal .tm-slot-half { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:4px; border:none; background:transparent; color:#9ca3af; font-size:11px; font-weight:600; cursor:pointer; padding:0 6px; transition:all 0.15s ease; }
+            #tm-plugin-modal .tm-slot-half:hover:not(:disabled) { background:rgba(255,255,255,0.08); color:#ffffff; }
+            #tm-plugin-modal .tm-slot-half:disabled { opacity:0.32; cursor:not-allowed; }
+            #tm-plugin-modal .tm-slot-sep { width:1px; background:rgba(255,255,255,0.12); flex-shrink:0; }
+            #tm-plugin-modal .tm-slot-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; border:1px solid rgba(255,255,255,0.3); }
             #tm-plugin-modal .tm-modal-footer {
                 margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);
                 font-size: 11.5px; color: #6f7590;
@@ -2166,7 +2179,7 @@
                 <div class="tm-modal-header">
                     <div>
                         <div class="tm-modal-title">CHCPayment — помощник мэтчинга</div>
-                        <div class="tm-modal-subtitle">v7.1 · настройки плагина</div>
+                        <div class="tm-modal-subtitle">v7.2 · настройки плагина</div>
                     </div>
                     <button type="button" class="tm-modal-close" title="Закрыть (Esc)">×</button>
                 </div>
@@ -2196,8 +2209,12 @@
                         <select class="tm-theme-select" style="flex-shrink:0;padding:6px 10px;border-radius:6px;background:#151521;color:#e5e7eb;border:1px solid rgba(255,255,255,0.18);font-size:12.5px;font-weight:600;cursor:pointer;">
                             ${Object.entries(THEME_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
                             <option value="random" hidden>🎲 Рандомная</option>
+                            <option value="saved_0" hidden>Слот 1</option>
+                            <option value="saved_1" hidden>Слот 2</option>
+                            <option value="saved_2" hidden>Слот 3</option>
                         </select>
                     </div>
+                    <div class="tm-theme-slots"></div>
                     <div style="margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;">
                         <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;margin:0;">
                             <input type="checkbox" class="tm-dark-inputs-cb" style="width:15px;height:15px;accent-color:#50cd89;cursor:pointer;">
@@ -2228,8 +2245,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="tm-modal-note"></div>
-                <div style="margin:0 0 12px;padding:11px 13px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div style="margin:12px 0 12px;padding:11px 13px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);display:flex;align-items:center;justify-content:space-between;gap:12px;">
                     <div style="min-width:0;flex:1 1 auto;">
                         <div style="font-size:13.5px;font-weight:650;">🔄 Режим автообновления</div>
                         <div class="tm-autorefresh-desc" style="font-size:11.5px;opacity:0.75;margin-top:2px;line-height:1.4;"></div>
@@ -2276,11 +2292,84 @@
         const themeSelect = root.querySelector('.tm-theme-select');
         const randomOpt = themeSelect?.querySelector('option[value="random"]');
         const randomBtn = root.querySelector('.tm-random-theme-btn');
+        const slotsWrap = root.querySelector('.tm-theme-slots');
+
+        const svgSave = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+        const svgApply = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+        const getCurrentThemeObj = () => {
+            const k = settings.theme || 'default';
+            if (k === 'random') return settings.customRandomTheme;
+            if (String(k).startsWith('saved_')) return settings.savedThemes?.[Number(k.split('_')[1])] || null;
+            return k !== 'default' ? THEME_PRESETS[k] : null;
+        };
+
+        const renderThemeSlots = () => {
+            if (!slotsWrap) return;
+            if (!Array.isArray(settings.savedThemes)) settings.savedThemes = [null, null, null];
+            slotsWrap.innerHTML = [0, 1, 2].map((idx) => {
+                const item = settings.savedThemes[idx];
+                const isActive = settings.theme === `saved_${idx}`;
+                const dotHtml = item
+                    ? `<span class="tm-slot-dot" style="background:${item.primary || '#50cd89'};"></span>`
+                    : '';
+                return `
+                    <div class="tm-slot-brick ${isActive ? 'is-active' : ''}">
+                        <button type="button" class="tm-slot-half tm-slot-save" data-idx="${idx}" title="Сохранить текущую тему в слот ${idx + 1}">
+                            ${svgSave}<span>${idx + 1}</span>
+                        </button>
+                        <div class="tm-slot-sep"></div>
+                        <button type="button" class="tm-slot-half tm-slot-load" data-idx="${idx}" ${item ? '' : 'disabled'} title="${item ? `Применить тему из слота ${idx + 1}` : `Слот ${idx + 1} пуст`}">
+                            ${dotHtml}${svgApply}
+                        </button>
+                    </div>`;
+            }).join('');
+
+            slotsWrap.querySelectorAll('.tm-slot-save').forEach((btn) => {
+                btn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const idx = Number(btn.dataset.idx);
+                    const cur = getCurrentThemeObj();
+                    if (!cur) return;
+                    if (!Array.isArray(settings.savedThemes)) settings.savedThemes = [null, null, null];
+                    settings.savedThemes[idx] = { ...cur, label: `Слот ${idx + 1}` };
+                    settings.theme = `saved_${idx}`;
+                    const opt = themeSelect?.querySelector(`option[value="saved_${idx}"]`);
+                    if (opt) opt.hidden = false;
+                    if (themeSelect) themeSelect.value = `saved_${idx}`;
+                    saveSettings();
+                    applyThemePreset(settings.theme);
+                    renderThemeSlots();
+                };
+            });
+
+            slotsWrap.querySelectorAll('.tm-slot-load').forEach((btn) => {
+                btn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const idx = Number(btn.dataset.idx);
+                    const saved = settings.savedThemes?.[idx];
+                    if (!saved) return;
+                    settings.theme = `saved_${idx}`;
+                    const opt = themeSelect?.querySelector(`option[value="saved_${idx}"]`);
+                    if (opt) opt.hidden = false;
+                    if (themeSelect) themeSelect.value = `saved_${idx}`;
+                    saveSettings();
+                    applyThemePreset(settings.theme);
+                    renderThemeSlots();
+                };
+            });
+        };
 
         if (themeSelect) {
             if (settings.theme === 'random' && settings.customRandomTheme && randomOpt) {
                 randomOpt.hidden = false;
             }
+            [0, 1, 2].forEach((idx) => {
+                const opt = themeSelect.querySelector(`option[value="saved_${idx}"]`);
+                if (opt) opt.hidden = !Boolean(settings.savedThemes?.[idx]);
+            });
             themeSelect.value = settings.theme || 'default';
             themeSelect.addEventListener('change', (e) => {
                 settings.theme = e.target.value;
@@ -2289,6 +2378,7 @@
                 }
                 saveSettings();
                 applyThemePreset(settings.theme);
+                renderThemeSlots();
             });
         }
 
@@ -2302,8 +2392,11 @@
                 if (themeSelect) themeSelect.value = 'random';
                 saveSettings();
                 applyThemePreset('random');
+                renderThemeSlots();
             });
         }
+
+        renderThemeSlots();
 
         const fontSelect = root.querySelector('.tm-font-select');
         const ttfInput = root.querySelector('.tm-ttf-file-input');
@@ -2553,12 +2646,6 @@
             row.classList.toggle('is-on', on);
             row.setAttribute('aria-checked', String(on));
         });
-        const note = root.querySelector('.tm-modal-note');
-        if (note) {
-            note.textContent = mode !== 'off'
-                ? `Автообновление (${mode.toUpperCase()}) поставлено на паузу, пока открыто это окно`
-                : 'Автообновление выключено (доступно ручное обновление по клавише R)';
-        }
     }
 
     function toggleSetting(key) {
