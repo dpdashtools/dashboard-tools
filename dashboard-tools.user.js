@@ -4337,9 +4337,12 @@
             const activeHint = activeCode ? (hintsByCode[activeCode] || null) : res.correctionHint;
 
             const applyRecommendedDisputeFields = () => {
-                if (!res.primary || !res.primaryTitle) return;
-                const targetOutcome = ['R01', 'R02', 'R03'].includes(res.primary) ? 'REJECT'
-                    : (res.primary === 'R14' && res.deltaKop > 3000 && res.deltaKop <= 100000) ? 'SUCCESS'
+                const targetCode = res.primary || activeCode;
+                const targetTitle = res.primaryTitle || activeTitle;
+                if (!targetCode || !targetTitle) return;
+
+                const targetOutcome = ['R01', 'R02', 'R03'].includes(targetCode) ? 'REJECT'
+                    : (targetCode === 'R14' && res.deltaKop > 3000 && res.deltaKop <= 100000) ? 'SUCCESS'
                     : 'NONE';
                 const radio = modalEl.querySelector(`#dispute-outcome-${targetOutcome}`);
                 if (radio && !radio.checked) {
@@ -4352,24 +4355,25 @@
                 inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, bubbles: true }));
 
                 setTimeout(() => {
-                    const targetNorm = norm(res.primaryTitle);
+                    const targetNorm = norm(targetTitle);
                     const opts = Array.from(document.querySelectorAll('.dispute-reason__option, [id^="react-select-"][id*="-option-"], [role="option"]'));
                     const match = opts.find((o) => norm(o.textContent) === targetNorm);
                     if (match) {
+                        match.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window }));
                         match.click();
-                        setTimeout(renderDisputeGuard, 50);
+                        setTimeout(renderDisputeGuard, 60);
                     }
-                }, 60);
+                }, 70);
             };
 
-            const showAutoFillBtn = Boolean(res.primary && (mismatchWarnings.length > 0 || !manualCode));
-            const autoFillBtnHtml = showAutoFillBtn
+            const hasSelectableOption = Boolean((res.primary || activeCode) && !['R01', 'R02'].includes(res.primary || activeCode));
+            const autoFillBtnHtml = hasSelectableOption
                 ? `<button type="button" class="tm-safety-autofill-btn" style="margin-left:auto;padding:3px 9px;border-radius:5px;border:1px solid rgba(80,205,137,0.55);background:rgba(80,205,137,0.18);color:#50cd89;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">⚡ Выбрать в списке</button>`
                 : '';
 
             const cls = mismatchWarnings.length ? 'is-danger' : (activeTitle ? 'is-ok' : 'is-warn');
             const verdict = activeTitle
-                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>🛡️ Причина: «${activeTitle}»${manualCode && !res.primary ? ' (выбрана вручную)' : ''} · Исход: «${outcomeNames[expectedOutcome]}»</span>${autoFillBtnHtml}</div>`
+                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>🛡️ Причина: «${activeTitle}»${manualCode && !res.primary ? ' (выбрана вручную)' : ''} · Исход: «${outcomeNames[expectedOutcome]}»</span>${autoFillBtnHtml}</div>`
                 : res.outcome === 'ACCEPT'
                     ? `⚠️ Оснований для диспута не найдено (можно принять ${formatRub(res.creditKop)})`
                     : '⚠️ Нужна ручная сверка перед выбором причины диспута';
