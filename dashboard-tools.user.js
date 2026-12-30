@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHCPayment — Паша
 // @namespace    http://tampermonkey.net
-// @version      7.2
+// @version      7.2.1
 // @description  Меню настроек с 7 тумблерами. Зелёный флажок VIP и (+100) для DECLINED. Максимум за 60 дней, счётчик за 48 ч и фильтр. Мэтчинг, фиксация строк, диспуты, копирование ID, быстрый поиск.
 // @updateURL    https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/dpdashtools/dashboard-tools/main/dashboard-tools.user.js
@@ -2179,7 +2179,7 @@
                 <div class="tm-modal-header">
                     <div>
                         <div class="tm-modal-title">CHCPayment — помощник мэтчинга</div>
-                        <div class="tm-modal-subtitle">v7.2 · настройки плагина</div>
+                        <div class="tm-modal-subtitle">v7.2.1 · настройки плагина</div>
                     </div>
                     <button type="button" class="tm-modal-close" title="Закрыть (Esc)">×</button>
                 </div>
@@ -2209,9 +2209,6 @@
                         <select class="tm-theme-select" style="flex-shrink:0;padding:6px 10px;border-radius:6px;background:#151521;color:#e5e7eb;border:1px solid rgba(255,255,255,0.18);font-size:12.5px;font-weight:600;cursor:pointer;">
                             ${Object.entries(THEME_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
                             <option value="random" hidden>🎲 Рандомная</option>
-                            <option value="saved_0" hidden>Слот 1</option>
-                            <option value="saved_1" hidden>Слот 2</option>
-                            <option value="saved_2" hidden>Слот 3</option>
                         </select>
                     </div>
                     <div class="tm-theme-slots"></div>
@@ -2335,9 +2332,7 @@
                     if (!Array.isArray(settings.savedThemes)) settings.savedThemes = [null, null, null];
                     settings.savedThemes[idx] = { ...cur, label: `Слот ${idx + 1}` };
                     settings.theme = `saved_${idx}`;
-                    const opt = themeSelect?.querySelector(`option[value="saved_${idx}"]`);
-                    if (opt) opt.hidden = false;
-                    if (themeSelect) themeSelect.value = `saved_${idx}`;
+                    if (themeSelect) themeSelect.selectedIndex = -1;
                     saveSettings();
                     applyThemePreset(settings.theme);
                     renderThemeSlots();
@@ -2352,9 +2347,7 @@
                     const saved = settings.savedThemes?.[idx];
                     if (!saved) return;
                     settings.theme = `saved_${idx}`;
-                    const opt = themeSelect?.querySelector(`option[value="saved_${idx}"]`);
-                    if (opt) opt.hidden = false;
-                    if (themeSelect) themeSelect.value = `saved_${idx}`;
+                    if (themeSelect) themeSelect.selectedIndex = -1;
                     saveSettings();
                     applyThemePreset(settings.theme);
                     renderThemeSlots();
@@ -2366,11 +2359,11 @@
             if (settings.theme === 'random' && settings.customRandomTheme && randomOpt) {
                 randomOpt.hidden = false;
             }
-            [0, 1, 2].forEach((idx) => {
-                const opt = themeSelect.querySelector(`option[value="saved_${idx}"]`);
-                if (opt) opt.hidden = !Boolean(settings.savedThemes?.[idx]);
-            });
-            themeSelect.value = settings.theme || 'default';
+            if (String(settings.theme || '').startsWith('saved_')) {
+                themeSelect.selectedIndex = -1;
+            } else {
+                themeSelect.value = settings.theme || 'default';
+            }
             themeSelect.addEventListener('change', (e) => {
                 settings.theme = e.target.value;
                 if (settings.theme !== 'random' && randomOpt) {
